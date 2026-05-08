@@ -5,10 +5,17 @@ import (
 	"fmt"
 	"os"
 	"strings"
+
+	"github.com/kleyv/pokedexcli/internal/pokeapi"
 )
 
-func startRepl() {
-	cfg := &config{}
+type config struct {
+	pokeapiClient    pokeapi.Client
+	nextLocationsURL *string
+	prevLocationsURL *string
+}
+
+func startRepl(cfg *config) {
 	reader := bufio.NewScanner(os.Stdin)
 	for {
 		fmt.Print("Pokedex > ")
@@ -39,10 +46,6 @@ func cleanInput(text string) []string {
 	return strings.Fields(strings.ToLower(text))
 }
 
-type config struct {
-	Next     string
-	Previous string
-}
 type cliCommand struct {
 	name        string
 	description string
@@ -64,12 +67,12 @@ func getCommands() map[string]cliCommand {
 		"map": {
 			name:        "map",
 			description: "Get the next page of locations",
-			callback:    commandMapForward,
+			callback:    commandMapf,
 		},
 		"mapb": {
 			name:        "mapb",
 			description: "Get the previous page of locations",
-			callback:    commandMapBack,
+			callback:    commandMapb,
 		},
 	}
 }

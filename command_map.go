@@ -1,88 +1,40 @@
 package main
 
 import (
-	"encoding/json"
+	"errors"
 	"fmt"
-	"io"
-	"net/http"
 )
 
-type shallowLocations struct {
-	Count    int                  `json:"count"`
-	Next     string               `json:"next"`
-	Previous string               `json:"previous"`
-	Results  []locationAreaResult `json:"results"`
-}
-type locationAreaResult struct {
-	Name string `json:"name"`
-	URL  string `json:"url"`
-}
-
-const locationAreaEndpoint = "https://pokeapi.co/api/v2/location-area/"
-
-func fetchLocationAreas(url string) (shallowLocations, error) {
-	if url == "" {
-		url = locationAreaEndpoint
-	}
-
-	resp, err := http.Get(url)
-	if err != nil {
-		return shallowLocations{}, err
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return shallowLocations{}, fmt.Errorf("unexpected status code: %d", resp.StatusCode)
-	}
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return shallowLocations{}, err
-	}
-
-	var apiResponse shallowLocations
-	if err := json.Unmarshal(body, &apiResponse); err != nil {
-		return shallowLocations{}, err
-	}
-
-	return apiResponse, nil
-}
-
-func commandMapForward(cfg *config) error {
-	if cfg.Next == "" && cfg.Previous != "" {
-		fmt.Print("you are on the last page")
-		return nil
-	}
-	apiResponse, err := fetchLocationAreas(cfg.Next)
+func commandMapf(cfg *config) error {
+	locationsResp, err := cfg.pokeapiClient.ListLocations(cfg.nextLocationsURL)
 	if err != nil {
 		return err
 	}
 
-	for _, area := range apiResponse.Results {
-		fmt.Println(area.Name)
+	cfg.nextLocationsURL = locationsResp.Next
+	cfg.prevLocationsURL = locationsResp.Previous
+
+	for _, loc := range locationsResp.Results {
+		fmt.Println(loc.Name)
 	}
-
-	cfg.Next = apiResponse.Next
-	cfg.Previous = apiResponse.Previous
-
 	return nil
 }
 
-func commandMapBack(cfg *config) error {
-	if cfg.Previous == "" {
-		fmt.Println("you're on the first page")
-		return nil
+func commandMapb(cfg *config) error {
+	if cfg.prevLocationsURL == nil {
+		return errors.New("you're on the first page")
 	}
 
-	apiResponse, err := fetchLocationAreas(cfg.Previous)
+	locationResp, err := cfg.pokeapiClient.ListLocations(cfg.prevLocationsURL)
 	if err != nil {
 		return err
 	}
 
-	for _, area := range apiResponse.Results {
-		fmt.Println(area.Name)
+	cfg.nextLocationsURL = locationResp.Next
+	cfg.prevLocationsURL = locationResp.Previous
+
+	for _, loc := range locationResp.Results {
+		fmt.Println(loc.Name)
 	}
-	cfg.Next = apiResponse.Next
-	cfg.Previous = apiResponse.Previous
 	return nil
 }

@@ -29,17 +29,17 @@ func (client *Client) GetPokemon(pokemonName string) (Pokemon, error) {
 	}
 	defer resp.Body.Close()
 
-	dat, err := io.ReadAll(resp.Body)
+	data, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return Pokemon{}, err
 	}
 
 	pokemonResp := Pokemon{}
-	err = json.Unmarshal(dat, &pokemonResp)
+	err = json.Unmarshal(data, &pokemonResp)
 	if err != nil {
 		return Pokemon{}, err
 	}
 
-	client.cache.Add(url, dat)
+	client.cache.Add(url, data)
 	return pokemonResp, nil
 }

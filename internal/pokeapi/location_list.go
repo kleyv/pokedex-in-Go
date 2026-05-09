@@ -34,17 +34,17 @@ func (client *Client) ListLocations(pageURL *string) (RespShallowLocations, erro
 	}
 	defer resp.Body.Close()
 
-	dat, err := io.ReadAll(resp.Body)
+	data, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return RespShallowLocations{}, err
 	}
 
 	locationsResp := RespShallowLocations{}
-	err = json.Unmarshal(dat, &locationsResp)
+	err = json.Unmarshal(data, &locationsResp)
 	if err != nil {
 		return RespShallowLocations{}, err
 	}
 
-	client.cache.Add(url, dat)
+	client.cache.Add(url, data)
 	return locationsResp, nil
 }

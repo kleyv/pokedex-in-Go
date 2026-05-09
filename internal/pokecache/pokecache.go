@@ -5,62 +5,60 @@ import (
 	"time"
 )
 
+// Cache -
+type Cache struct {
+	cache map[string]cacheEntry
+	mux   *sync.Mutex
+}
+
 type cacheEntry struct {
 	createdAt time.Time
 	val       []byte
 }
 
-type Cache struct {
-	entries  map[string]cacheEntry
-	mutex    sync.Mutex
-	interval time.Duration
-}
-
-func NewCache(interval time.Duration) *Cache {
-	cache := &Cache{
-		entries:  make(map[string]cacheEntry),
-		interval: interval,
+// NewCache -
+func NewCache(interval time.Duration) Cache {
+	c := Cache{
+		cache: make(map[string]cacheEntry),
+		mux:   &sync.Mutex{},
 	}
 
-	go cache.reapLoop()
-	return cache
+	go c.reapLoop(interval)
+
+	return c
 }
 
-func (cache *Cache) reapLoop() {
-	ticker := time.NewTicker(cache.interval)
-	defer ticker.Stop()
+// Add -
+func (c *Cache) Add(key string, value []byte) {
+	c.mux.Lock()
+	defer c.mux.Unlock()
+	c.cache[key] = cacheEntry{
+		createdAt: time.Now().UTC(),
+		val:       value,
+	}
+}
 
+// Get -
+func (c *Cache) Get(key string) ([]byte, bool) {
+	c.mux.Lock()
+	defer c.mux.Unlock()
+	val, ok := c.cache[key]
+	return val.val, ok
+}
+
+func (c *Cache) reapLoop(interval time.Duration) {
+	ticker := time.NewTicker(interval)
 	for range ticker.C {
-		cuttof := time.Now().Add(-cache.interval)
+		c.reap(time.Now().UTC(), interval)
+	}
+}
 
-		cache.mutex.Lock()
-		for key, entry := range cache.entries {
-			if entry.createdAt.Before(cuttof) {
-				delete(cache.entries, key)
-			}
+func (c *Cache) reap(now time.Time, last time.Duration) {
+	c.mux.Lock()
+	defer c.mux.Unlock()
+	for k, v := range c.cache {
+		if v.createdAt.Before(now.Add(-last)) {
+			delete(c.cache, k)
 		}
-		cache.mutex.Unlock()
 	}
-}
-
-func (cache *Cache) Add(key string, val []byte) {
-	cache.mutex.Lock()
-	defer cache.mutex.Unlock()
-
-	cache.entries[key] = cacheEntry{
-		createdAt: time.Now(),
-		val:       val,
-	}
-}
-
-func (cache *Cache) Get(key string) ([]byte, bool) {
-	cache.mutex.Lock()
-	defer cache.mutex.Unlock()
-
-	entry, exists := cache.entries[key]
-	if !exists {
-		return nil, false
-	}
-
-	return entry.val, true
 }

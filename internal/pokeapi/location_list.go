@@ -48,3 +48,37 @@ func (client *Client) ListLocations(pageURL *string) (RespShallowLocations, erro
 	client.cache.Add(url, dat)
 	return locationsResp, nil
 }
+
+// ListLocationArea
+func (client *Client) GetLocationArea(areaName string) (RespLocationArea, error) {
+	url := baseURL + "/location-area/" + areaName
+
+	if val, ok := client.cache.Get(url); ok {
+		locationAreaResp := RespLocationArea{}
+		err := json.Unmarshal(val, &locationAreaResp)
+		if err != nil {
+			return RespLocationArea{}, err
+		}
+		return locationAreaResp, nil
+	}
+
+	resp, err := http.Get(url)
+	if err != nil {
+		return RespLocationArea{}, err
+	}
+
+	defer resp.Body.Close()
+
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return RespLocationArea{}, err
+	}
+	locationAreaResp := RespLocationArea{}
+	err = json.Unmarshal(data, &locationAreaResp)
+	if err != nil {
+		return RespLocationArea{}, err
+	}
+
+	client.cache.Add(url, data)
+	return locationAreaResp, nil
+}

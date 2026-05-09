@@ -5,22 +5,20 @@ import (
 	"fmt"
 )
 
-func commandExplore(cfg *config, args []string) error {
+func commandExplore(cfg *config, args ...string) error {
 	if len(args) != 1 {
-		return errors.New("usage: explore <location-name>")
+		return errors.New("you must provide a location name")
 	}
 
-	locationName := args[0]
-	fmt.Printf("Exploring %s... \n", locationName)
-	area, err := cfg.pokeapiClient.GetLocationArea(locationName)
+	name := args[0]
+	location, err := cfg.pokeapiClient.GetLocation(name)
 	if err != nil {
 		return err
 	}
-
-	fmt.Println("Found Pokemon:")
-	for _, encounter := range area.PokemonEncounters {
-		fmt.Printf(" - %s \n", encounter.Pokemon.Name)
+	fmt.Printf("Exploring %s...\n", location.Name)
+	fmt.Println("Found Pokemon: ")
+	for _, enc := range location.PokemonEncounters {
+		fmt.Printf(" - %s\n", enc.Pokemon.Name)
 	}
-
 	return nil
 }
